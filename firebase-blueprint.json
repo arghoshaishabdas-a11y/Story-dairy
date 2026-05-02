@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with streak and settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "streak": { "type": "integer" },
+        "lastWroteAt": { "type": "string", "format": "date-time" },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "notificationTime": { "type": "string" },
+            "darkMode": { "type": "boolean" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email"]
+    },
+    "Entry": {
+      "title": "Entry",
+      "description": "Daily storytelling diary entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "content": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "mood": { "type": "string" },
+        "rating": { "type": "integer" },
+        "feedback": {
+          "type": "object",
+          "properties": {
+            "score": { "type": "integer" },
+            "creativity": { "type": "string" },
+            "emotionalDepth": { "type": "string" },
+            "clarity": { "type": "string" },
+            "vocabulary": { "type": "string" },
+            "suggestions": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "grammarCorrections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "error": { "type": "string" },
+              "suggestion": { "type": "string" },
+              "explanation": { "type": "string" },
+              "type": { "type": "string", "enum": ["spelling", "grammar"] }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "content", "date"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": "Entry",
+      "description": "User diary entries"
+    }
+  }
+}

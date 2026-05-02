@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Helpers
+    function isValidUser(data) {
+      return data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 256 &&
+             (data.nickname == null || (data.nickname is string && data.nickname.size() <= 100)) &&
+             (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 100000)) &&
+             (data.streak == null || data.streak is int) &&
+             (data.lastWroteAt == null || data.lastWroteAt is string) &&
+             data.createdAt == request.time;
+    }
+
+    function isValidEntry(data) {
+      return data.userId == request.auth.uid &&
+             data.content is string && data.content.size() <= 10000 &&
+             data.date is string && data.date.size() <= 10 &&
+             (data.mood == null || (data.mood is string && data.mood.size() <= 50)) &&
+             (data.rating == null || (data.rating is int && data.rating >= 0 && data.rating <= 10)) &&
+             data.createdAt == request.time &&
+             data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && 
+                      incoming().userId == existing().userId &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['email', 'streak', 'lastWroteAt', 'settings', 'nickname', 'photoURL']);
+      
+      match /entries/{entryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidEntry(incoming());
+        allow update: if isOwner(userId) && 
+                        incoming().userId == existing().userId &&
+                        incoming().createdAt == existing().createdAt &&
+                        incoming().date == existing().date &&
+                        incoming().updatedAt == request.time &&
+                        isValidEntry(incoming()) &&
+                        incoming().diff(existing()).affectedKeys().hasAny(['content', 'mood', 'rating', 'feedback', 'grammarCorrections', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

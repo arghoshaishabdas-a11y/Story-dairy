@@ -1,0 +1,6 @@
+{
+  "name": "StoryDiary",
+  "description": "A calming daily diary app that turns your reflections into stories with AI-powered feedback, grammar correction, and streak tracking.",
+  "requestFramePermissions": ["notifications", "camera"],
+  "majorCapabilities": ["AI Story Rating", "Grammar Correction", "Streak Tracking"]
+}
